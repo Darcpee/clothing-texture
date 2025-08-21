@@ -1,0 +1,37 @@
+// controllers/feedbackController.js
+const paymentorder = require("../../model/paymentorder");
+
+// Submit feedback
+exports.submitFeedback = async (req, res) => {
+  try {
+    const { orderId, designRating, deliveryRating, comments } = req.body;
+
+    // Find the order
+    const order = await paymentorder.findById(orderId);
+    if (!order) {
+      return res.status(404).json({ message: "Order not found" });
+    }
+
+    // Only allow feedback if order is delivered
+    if (order.status !== "delivered") {
+      return res.status(400).json({ message: "Feedback allowed only after delivery" });
+    }
+
+    // Save feedback
+    order.feedback = {
+      designRating,
+      deliveryRating,
+      comments,
+      givenAt: new Date()
+    };
+
+    await order.save();
+
+    res.json({
+      message: "Feedback submitted successfully",
+      feedback: order.feedback
+    });
+  } catch (error) {
+    res.status(500).json({ message: "Error submitting feedback", error: error.message });
+  }
+};
